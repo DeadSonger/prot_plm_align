@@ -1,0 +1,3 @@
+[submodule "3rd_party/PeSTo"]
+	path = 3rd_party/PeSTo
+	url = https://github.com/LBM-EPFL/PeSTo
