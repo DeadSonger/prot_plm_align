@@ -1,3 +1,8 @@
-[submodule "3rd_party/PeSTo"]
-	path = 3rd_party/PeSTo
-	url = https://github.com/LBM-EPFL/PeSTo
+[submodule "third_party/esm_gearnet"]
+	path = third_party/esm_gearnet
+	url = https://github.com/DeepGraphLearning/ESM-GearNet
+
+[submodule "third_party/torchdrug"]
+	path = third_party/torchdrug
+	url = https://github.com/DeepGraphLearning/torchdrug
+

@@ -1,2 +1,4 @@
-3rd_party/PeSTo
-3rd_party/PeSTo/*
+3rd_party/*
+experiments/data/*
+*.pyc
+*.ipynb_checkpoints*

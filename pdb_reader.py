@@ -1,4 +1,0 @@
-
-
-class ProtainData:
-    pass
