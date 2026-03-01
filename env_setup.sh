@@ -11,4 +11,4 @@ cd ../../
 pip install biopython mini3di
 pip install jupyterlab
 
-
+ 

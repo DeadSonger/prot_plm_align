@@ -1,17 +1,15 @@
-torch==2.7.0 -f https://data.pyg.org/whl/torch-2.7.0+cpu.html
-torch-scatter -f https://data.pyg.org/whl/torch-2.7.0+cpu.html
-torch-cluster -f https://data.pyg.org/whl/torch-2.7.0+cpu.html
+#torch==2.7.0 -f https://data.pyg.org/whl/torch-2.7.0+cpu.html
+#torch-scatter -f https://data.pyg.org/whl/torch-2.7.0+cpu.html
+#torch-cluster -f https://data.pyg.org/whl/torch-2.7.0+cpu.html
 # torchdrug
 
+numpy==1.22.3
 mini3di
 biopython
-
 transformers
 sentencepiece
 protobuf
-
-fair-esm
-
+#fair-esm
 scipy
-
+scikit-learn
 jupyterlab

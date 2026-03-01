@@ -1,9 +1,10 @@
 from typing import List
 
-from models_api.model_interface import ProteinEncoder
-from models_api.esm_2_model import Esm2Model
-from models_api.prot_t5_model import ProtT5Model
-from models_api.prost_t5_model import ProstT5Model
+from .model_interface import ProteinEncoder
+from .esm_2_model import Esm2Model
+from .prot_t5_model import ProtT5Model
+from .prost_t5_model import ProstT5Model
+# from src.models_api.esm_gearnet_model import EsmGearnetModel
 
 def get_all_encoders_ids() -> List[str]:
     return [

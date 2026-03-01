@@ -1,6 +1,6 @@
 from typing import List
 from protein_repr.pdb_reader import ProtainData
-from models_api.model_interface import ProteinEncoder
+from .model_interface import ProteinEncoder
 
 import os
 import sys

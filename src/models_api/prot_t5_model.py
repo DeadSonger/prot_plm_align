@@ -1,7 +1,7 @@
 from typing import List, Tuple
 import numpy as np
 from protein_repr.pdb_reader import PdbData
-from models_api.model_interface import ProteinEncoder
+from .model_interface import ProteinEncoder
 
 from transformers import T5Tokenizer, T5EncoderModel
 import torch
@@ -33,7 +33,7 @@ class ProtT5Model(ProteinEncoder):
             hidden_states = output.hidden_states[-16:]
 
             sequences_id.append(prot.get_id())
-            values.append(torch.cat(hidden_states, dim=-1).cpu().data.numpy()[0, 10:(10+len(prot.get_sequence()))])
+            values.append(torch.cat(hidden_states, dim=-1).cpu()[0, 10:(10+len(prot.get_sequence()))])
 
             torch.cuda.empty_cache()
         

@@ -1,7 +1,8 @@
 from typing import List, NamedTuple
 import models_api
-from protein_repr.pdb_reader import PdbData
+from .pdb_reader import PdbData
 from sklearn.decomposition import PCA
+import torch
 import numpy as np
 
 class ProteinRepresentation(NamedTuple):
@@ -51,15 +52,17 @@ class ProteinRepresentationFabric:
             embedings = make_pca(embedings, params.pca)
         if params.window_size is not None:
             for i, embeding in enumerate(embedings):
-                count = np.ones(embeding.shape[0], dtype=np.float32)
-                result = embeding.copy()
-                for w in range(1, params.window_size // 2 + 1):
-                    result[w:] += embeding[:-w]
-                    count[w:] += 1
-                    result[:-w] += embeding[w:]
-                    count[:-w] += 1
-                result /= count.reshape(-1, 1)
-                embedings[i] = result
+                v = []
+                for w in range(-params.window_size//2, params.window_size//2 + 1):
+                    t = torch.zeros_like(embeding)
+                    if w < 0:
+                        t[-w:] = embeding[:w]
+                    elif w == 0:
+                        t[:] = embeding[:]
+                    else:
+                        t[:-w] = embeding[w:]
+                    v.append(t)
+                embedings[i] = torch.concat(v, dim=1)
 
         return embedings
 
@@ -83,8 +86,7 @@ class ProteinRepresentationFabric:
         else:
             for i, info in enumerate(zip(*embedings)):
                 try:
-                    v = np.concatenate(info, axis=1)
-                    # v = v / ((v**2).sum(-1)**0.5)[..., np.newaxis]
+                    v = torch.concat(info, dim=1)
                     result.append(ProteinRepresentation(
                         data[i].get_id(),
                         data[i].get_res(),

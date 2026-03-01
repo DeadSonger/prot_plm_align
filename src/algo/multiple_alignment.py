@@ -1,6 +1,7 @@
 from protein_repr.protein_representation import ProteinRepresentation
-from algo.pair_alignment import ProteinAlignedGroup, calc_dist_mat
+from .pair_alignment import ProteinAlignedGroup, calc_dist_mat
 from typing import List
+import torch
 import math
 
 
@@ -9,19 +10,20 @@ def multiple_alignment(proteins: List[ProteinRepresentation]) -> ProteinAlignedG
     groups = [ProteinAlignedGroup(base=prot) for prot in proteins]
 
     while len(groups) != 1:
-        groups_info = []
+        vectors = []
         for g in groups:
-            v = g.vector.mean(axis=0)
-            v /= (v**2).sum(-1)**0.5
-            groups_info.append(v)
-        N = len(groups_info)
+            v = g.vector.mean(dim=0)
+            vectors.append(v / v.norm())
+        groups_info = torch.stack(vectors)
+        
+        N = len(groups)
 
         dist_mat = 1 - calc_dist_mat(groups_info, groups_info)
         
         for i in range(N):
             dist_mat[i, i] = math.inf
         
-        idx = dist_mat.argmin()
+        idx = int(dist_mat.argmin())
         row = idx // N
         col = idx % N
         
