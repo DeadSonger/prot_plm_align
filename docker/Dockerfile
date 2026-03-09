@@ -19,11 +19,13 @@ RUN conda init bash && \
 RUN conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main
 RUN conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r
 
-COPY environment.yml .
+COPY ./docker/environment.yml /environment.yml
 RUN conda env create -f environment.yml
 
 RUN echo "numpy==1.22.3" > constraints.txt
 
+# При необходимости использовать torch с CUDA неоюходимо в данном файле и в environment.yml заменить
+# версию torch-2.7.0+cpu на версию torch-2.7.0+cu128 или аналогичный с подходящей версией CUDA
 RUN conda run -n venv pip install torch==2.7.0 -f https://data.pyg.org/whl/torch-2.7.0+cpu.html -c constraints.txt
 
 RUN echo "torch==2.7.0" >> constraints.txt
@@ -36,15 +38,11 @@ RUN cd torchdrug && conda run -n venv pip install -r requirements.txt -c ../cons
 RUN cd torchdrug && conda run -n venv python setup.py install
 
 RUN mkdir /task
-COPY src /task/src
 WORKDIR /task
-
-# COPY external /task/external
-# COPY experiments/data/oxbench_1_3 /task/data
 
 ENV XDG_CACHE_HOME=/root/.cache
 ENV JUPYTER_ENABLE_LAB=yes
 
-CMD ["conda", "run", "-n", "venv", "python", "-m", "jupyter", "lab", "--allow-root"]
-
-
+CMD ["conda", "run", "--no-capture-output", "-n", "venv", "python", "-m", "jupyter", "lab", "--allow-root", "--no-browser", "--port=8888", "--ip=0.0.0.0", "--ServerApp.token=pswd"]
+# --ServerApp.token=pswd устанавливает фиксированный пароль для входа в Jupyter lab
+# Необходимо заменить на свой, более безопасный

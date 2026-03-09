@@ -1,9 +1,8 @@
 from protein_repr.protein_representation import ProteinRepresentation
 
 import numpy as np
-import blosum
-from Bio.SeqUtils import seq1
 import scipy.optimize
+import pandas
 import torch
 
 from typing import List, Tuple
@@ -36,6 +35,38 @@ class ProteinAlignedGroup:
         
         return ret
     
+    def get_sub_align(self, reprs: List[ProteinRepresentation | str]) -> 'ProteinAlignedGroup':
+        prot_indeces = []
+        new_protos = []
+        for repr in reprs:
+            find_flag = False
+            for index, proto in enumerate(self.protos):
+                if (type(repr) is str and repr in proto.name) or proto == repr:
+                    find_flag = True
+                    prot_indeces.append(index)
+                    new_protos.append(proto)
+                    break
+            if not find_flag:
+                raise RuntimeError(f"can't find reperesentetion for {repr if type(repr) is str else repr.name}")
+        
+        new_align = []
+        for line in self.align:
+            new_line = []
+            for prot_index, residue_index in line:
+                try:
+                    new_index = prot_indeces.index(prot_index)
+                    new_line.append((new_index, residue_index))
+                except:
+                    pass
+            if new_line:
+                new_align.append(new_line)
+
+        result = ProteinAlignedGroup()
+        result.protos = new_protos
+        result.align = new_align
+        result.vector = result._get_vector()
+        return result
+
     def align_with(self, other: 'ProteinAlignedGroup') -> 'ProteinAlignedGroup':
         pg1 = self
         pg2 = other

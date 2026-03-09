@@ -1,17 +1,77 @@
 
 from typing import List, Tuple
+from enum import Enum
 import numpy as np
+import os
+import shutil
+from tqdm.auto import tqdm
+import requests
+from pathlib import Path
 from protein_repr.pdb_reader import PdbData
 from .model_interface import ProteinEncoder
 
 from torchdrug import models, data, transforms, layers
 from torchdrug.layers import geometry
-from esm_gearnet.gearnet import model
+from third_party.esm_gearnet.gearnet import model
 
 import torch
 
+class EsmGearnetModelType(Enum):
+    ANGLE = 'angle_esm_gearnet'
+    ATTR = 'attr_esm_gearnet'
+    DIHEDRAL = 'dihedral_esm_gearnet'
+    DIST = 'dist_esm_gearnet'
+    MC = 'mc_esm_gearnet'
+    SIAMDIFF = 'siamdiff_esm_gearnet'
+
+# see https://zenodo.org/records/10034578
+# see https://github.com/DeepGraphLearning/ESM-GearNet?tab=readme-ov-file
+WEIGHTS_LOAD_TABLE = {
+    EsmGearnetModelType.ANGLE: 'https://zenodo.org/records/10034578/files/angle_esm_gearnet.pth',
+    EsmGearnetModelType.ATTR: 'https://zenodo.org/records/10034578/files/attr_esm_gearnet.pth',
+    EsmGearnetModelType.DIHEDRAL: 'https://zenodo.org/records/10034578/files/dihedral_esm_gearnet.pth',
+    EsmGearnetModelType.DIST: 'https://zenodo.org/records/10034578/files/dist_esm_gearnet.pth',
+    EsmGearnetModelType.MC: 'https://zenodo.org/records/10034578/files/mc_esm_gearnet.pth',
+    EsmGearnetModelType.SIAMDIFF: 'https://zenodo.org/records/10034578/files/siamdiff_esm_gearnet.pth',
+}
+
+
+def download_file(url: str, filename: Path, chunk_size=8192):
+    tmp_dir = "/tmp"
+    tmp_path = os.path.join(tmp_dir, os.path.basename(filename) + ".download")
+
+    with requests.get(url, stream=True) as r:
+        r.raise_for_status()
+
+        total = int(r.headers.get("content-length", 0))
+
+        with open(tmp_path, "wb") as f, tqdm(
+            total=total if total else None,
+            unit="B",
+            unit_scale=True,
+            unit_divisor=1024,
+            desc=str(filename.name),
+        ) as bar:
+
+            for chunk in r.iter_content(chunk_size=chunk_size):
+                if chunk:
+                    size = f.write(chunk)
+                    bar.update(size)
+
+    shutil.move(tmp_path, filename)
+
+
 class EsmGearnetModel(ProteinEncoder):
-    def __init__(self, checkpoint_path):
+    def __init__(self, type: EsmGearnetModelType):
+        cache_path = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'esm_gearnet'
+        if not cache_path.exists():
+            cache_path.mkdir(parents=True)
+        checkpoint_path = cache_path / f'{type}.pth'
+
+        if not checkpoint_path.exists():
+            url = WEIGHTS_LOAD_TABLE[type]
+            download_file(url, checkpoint_path)
+        
         self._device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         
         torch_load = torch.load
@@ -23,7 +83,7 @@ class EsmGearnetModel(ProteinEncoder):
 
         self._esm_gearnet = model.FusionNetwork(
             sequence_model = models.ESM(
-                path = 'external/esm-model-weights',
+                path = cache_path / 'esm-model-weights',
                 model = 'ESM-2-650M',
             ),
             structure_model = models.GearNet(

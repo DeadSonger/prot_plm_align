@@ -18,6 +18,7 @@ dependencies:
     - fair-esm
     - scipy
     - jupyterlab
+    - ipywidgets
     - blosum
     - scikit-learn
     - matplotlib
