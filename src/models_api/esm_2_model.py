@@ -6,11 +6,14 @@ from .model_interface import ProteinEncoder
 import torch
 
 class Esm2Model(ProteinEncoder):
-    def __init__(self, model_name):
-        self._device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    def __init__(self, model_name, device=None, repr_layer=None):
+        self._device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         self._model, self._alphabet = torch.hub.load("facebookresearch/esm:main", model_name)
         self._batch_converter = self._alphabet.get_batch_converter()
         self._model = self._model.eval().to(self._device)
+        # Исторически бралось представление слоя 33 (последний у 650M; у 3B/15B — промежуточный).
+        # Для совместимости с результатами статьи это значение по умолчанию.
+        self._repr_layer = repr_layer if repr_layer is not None else min(33, self._model.num_layers)
 
     @staticmethod
     def get_id() -> str:
@@ -32,14 +35,13 @@ class Esm2Model(ProteinEncoder):
             batch_lens = (batch_tokens != self._alphabet.padding_idx).sum(1)
 
             with torch.no_grad():
-                results = self._model(batch_tokens.to(self._device), repr_layers=[33], return_contacts=True)
-            token_representations = results["representations"][33]
+                results = self._model(batch_tokens.to(self._device), repr_layers=[self._repr_layer])
+            token_representations = results["representations"][self._repr_layer]
 
             for j, tokens_len in enumerate(batch_lens):
                 seqs_id.append(data[i + j].get_id())
                 seqs_val.append(token_representations[j, 1 : tokens_len - 1].cpu())
-            
-            torch.cuda.empty_cache()
+
 
         return seqs_id, seqs_val
 

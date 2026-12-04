@@ -2,3 +2,14 @@ experiments/data/*
 *.pyc
 *.ipynb_checkpoints*
 src/third_party/esm_gearnet/*
+
+.venv/
+data/
+results/
+
+.venv-rpc/
+.venv-*/
+.env
+.env.*
+*.pem
+*.key

@@ -7,10 +7,10 @@ from transformers import T5Tokenizer, T5EncoderModel
 import torch
 
 class ProtT5Model(ProteinEncoder):
-    def __init__(self):
+    def __init__(self, device=None):
         self._tokenizer = T5Tokenizer.from_pretrained("Rostlab/prot_t5_xl_uniref50", do_lower_case=False)
         self._model = T5EncoderModel.from_pretrained("Rostlab/prot_t5_xl_uniref50", output_hidden_states=True)
-        self._device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self._device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         self._model = self._model.eval().to(self._device)
 
     @staticmethod
@@ -23,7 +23,7 @@ class ProtT5Model(ProteinEncoder):
         for prot in data:
             sequence = " ".join(['X'] * 10 + list(prot.get_sequence()) + ['X'] * 10)
             sequence = sequence.replace("U", "X").replace("Z", "X").replace("O", "X")
-            ids = self._tokenizer.batch_encode_plus([sequence], add_special_tokens=True, padding="longest")
+            ids = self._tokenizer([sequence], add_special_tokens=True, padding="longest")  # transformers 4 и 5
             input_ids = torch.tensor(ids['input_ids']).to(self._device)
             attention_mask = torch.tensor(ids['attention_mask']).to(self._device)
 
@@ -36,5 +36,5 @@ class ProtT5Model(ProteinEncoder):
             values.append(torch.cat(hidden_states, dim=-1).cpu()[0, 10:(10+len(prot.get_sequence()))])
 
             torch.cuda.empty_cache()
-        
+
         return sequences_id, values

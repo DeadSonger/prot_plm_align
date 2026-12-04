@@ -15,6 +15,7 @@ from torchdrug.layers import geometry
 from third_party.esm_gearnet.gearnet import model
 
 import torch
+from rdkit import Chem
 
 class EsmGearnetModelType(Enum):
     ANGLE = 'angle_esm_gearnet'
@@ -62,7 +63,7 @@ def download_file(url: str, filename: Path, chunk_size=8192):
 
 
 class EsmGearnetModel(ProteinEncoder):
-    def __init__(self, type: EsmGearnetModelType):
+    def __init__(self, type: EsmGearnetModelType, device=None):
         cache_path = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'esm_gearnet'
         if not cache_path.exists():
             cache_path.mkdir(parents=True)
@@ -71,9 +72,9 @@ class EsmGearnetModel(ProteinEncoder):
         if not checkpoint_path.exists():
             url = WEIGHTS_LOAD_TABLE[type]
             download_file(url, checkpoint_path)
-        
-        self._device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        
+
+        self._device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+
         torch_load = torch.load
         def new_load(*args, **kw_args) :
             if 'weights_only' not in kw_args:
@@ -98,6 +99,7 @@ class EsmGearnetModel(ProteinEncoder):
         )
         loaded_state = torch.load(checkpoint_path, map_location='cpu')
         self._esm_gearnet.load_state_dict(loaded_state)
+        self._esm_gearnet = self._esm_gearnet.eval().to(self._device)
 
         torch.load = torch_load
 
@@ -120,7 +122,18 @@ class EsmGearnetModel(ProteinEncoder):
         seqs_val = []
 
         for prot in pdbs:
-            protein = data.Protein.from_pdb(prot.get_filename())
+            try:
+                protein = data.Protein.from_pdb(prot.get_filename())
+            except ValueError as exc:
+                if "RDKit cannot read PDB file" not in str(exc):
+                    raise
+                # Close contacts can create spurious covalent bonds in RDKit.
+                # GearNet below rebuilds edges from CA geometry / sequence,
+                # so inferred chemical bonds are not part of its input.
+                mol = Chem.MolFromPDBFile(prot.get_filename(), proximityBonding=False)
+                if mol is None:
+                    raise
+                protein = data.Protein.from_molecule(mol)
             protein = protein.subgraph(protein.atom_type != 0)
             if hasattr(protein, "residue_feature") and protein.residue_feature is not None:
                 protein.residue_feature = protein.residue_feature.to_dense()
@@ -128,10 +141,19 @@ class EsmGearnetModel(ProteinEncoder):
             item = transforms.Compose([
                 transforms.ProteinView('residue')
             ])(item)
-            graph = self._graph_constructor(data.Protein.pack([item['graph']]))
-            
-            embedings = self._esm_gearnet(graph, graph.node_feature.float())
-            
+            with torch.no_grad():
+                graph = self._graph_constructor(data.Protein.pack([item['graph']]).to(self._device))
+                if int(graph.num_node) != int(protein.num_residue):
+                    raise ValueError(
+                        f"GearNet requires one CA node per residue: "
+                        f"{int(graph.num_node)} nodes for {int(protein.num_residue)} residues")
+                # TorchDrug applies the ESM-1b limit (1022) to ESM-2 too.
+                # ESM-2 uses rotary positions; retain the full input, as in Esm2Model.
+                # Truncation here would mismatch the sequence features and GearNet graph.
+                seq_model = self._esm_gearnet.sequence_model
+                seq_model.max_input_length = max(seq_model.max_input_length, int(graph.num_residue))
+                embedings = self._esm_gearnet(graph, graph.node_feature.float())
+
             seqs_id.append(prot.get_id())
             seqs_val.append(embedings['node_feature'].cpu().data)
 

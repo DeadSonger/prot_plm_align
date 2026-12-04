@@ -3,7 +3,6 @@ from typing import List
 
 from Bio.PDB.PDBParser import PDBParser
 from Bio.SeqUtils import seq1
-import mini3di
 import numpy as np
 import math
 
@@ -17,8 +16,8 @@ class PdbData:
         self._end_index = end_index
         if not self._filepath.exists():
             raise RuntimeError(f'no file by path \'{self._filepath.absolute()}\'')
-        self._struct = PDBParser(QUIET=True).get_structure(self._filepath.stem, str(self._filepath))   
-        
+        self._struct = PDBParser(QUIET=True).get_structure(self._filepath.stem, str(self._filepath))
+
         if chain_id is None:
             self._chain = [*self._struct.get_chains()][0]
             self._chain_id = ''
@@ -28,16 +27,17 @@ class PdbData:
                 if chain.id == chain_id:
                     self._chain = chain
                     break
-            
+
         if self._chain is None:
-            raise RuntimeError(f'no chain with id \'{chain_id}\' in file \'{self._filepath.absolute()}\'')    
-        
+            raise RuntimeError(f'no chain with id \'{chain_id}\' in file \'{self._filepath.absolute()}\'')
+
         self._base_name = self._filepath.name
 
     def get_filename(self) -> str:
         return str(self._filepath)
 
     def get_3di(self) -> str:
+        import mini3di
         encoder = mini3di.Encoder()
 
         size = 0
@@ -45,11 +45,11 @@ class PdbData:
             if res.id[0] not in res_id_filter: continue
             size += 1
 
-        ca=np.ndarray((size, 3), dtype=np.float32)
-        cb=np.ndarray((size, 3), dtype=np.float32)
-        cb[:, :] = math.nan
-        n=np.ndarray((size, 3), dtype=np.float32)
-        c=np.ndarray((size, 3), dtype=np.float32)
+        # NaN вместо неинициализированной памяти для отсутствующих атомов
+        ca = np.full((size, 3), math.nan, dtype=np.float32)
+        cb = np.full((size, 3), math.nan, dtype=np.float32)
+        n = np.full((size, 3), math.nan, dtype=np.float32)
+        c = np.full((size, 3), math.nan, dtype=np.float32)
 
 
         index = 0
@@ -85,7 +85,7 @@ class PdbData:
         if self._end_index is None:
             return seq[self._start_index:]
         else:
-            return seq[self._start_index:self._end_index+1]        
+            return seq[self._start_index:self._end_index+1]
 
     def get_res_ids(self) -> List[int]:
         res_ids = [
@@ -95,8 +95,8 @@ class PdbData:
         if self._end_index is None:
             return res_ids[self._start_index:]
         else:
-            return res_ids[self._start_index:self._end_index+1]  
-    
+            return res_ids[self._start_index:self._end_index+1]
+
     def get_res(self) -> List[str]:
         res_names = [
             residue.resname for residue in self._chain.get_residues()
@@ -105,7 +105,7 @@ class PdbData:
         if self._end_index is None:
             return res_names[self._start_index:]
         else:
-            return res_names[self._start_index:self._end_index+1]  
+            return res_names[self._start_index:self._end_index+1]
 
     def get_id(self) -> str:
         return self._struct.id + "_" + self._chain_id

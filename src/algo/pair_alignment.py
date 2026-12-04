@@ -7,10 +7,12 @@ import torch
 
 from typing import List, Tuple
 
-def calc_dist_mat(arr1, arr2):
-    r1 = arr1 / arr1.norm(dim=1)[:, None]
-    r2 = arr2 / arr2.norm(dim=1)[:, None]
-    return torch.mm(r1, r2.transpose(0, 1))
+from .cosine import CosineComputer
+
+def calc_dist_mat(arr1, arr2, device="auto"):
+    """Return cosine similarities on CPU (historical function name)."""
+    computer = device if isinstance(device, CosineComputer) else CosineComputer(device)
+    return computer(arr1, arr2)
 
 class ProteinAlignedGroup:
     def __init__(self, base: ProteinRepresentation = None):
@@ -21,7 +23,7 @@ class ProteinAlignedGroup:
         self.protos : List[ProteinRepresentation] = [base]
         self.align : List[List[Tuple[int, int]]] = [[(0, i)] for i in range(len(base.vector))]
         self.vector : np.ndarray = self._get_vector()
-    
+
     def _get_vector(self) -> np.ndarray:
         ret = torch.zeros(
             (len(self.align), self.protos[0].vector.shape[1])
@@ -32,9 +34,9 @@ class ProteinAlignedGroup:
                 torch.stack(
                     [self.protos[k].vector[j] for k,j in values]
                 ), dim=0)
-        
+
         return ret
-    
+
     def get_sub_align(self, reprs: List[ProteinRepresentation | str]) -> 'ProteinAlignedGroup':
         prot_indeces = []
         new_protos = []
@@ -48,7 +50,7 @@ class ProteinAlignedGroup:
                     break
             if not find_flag:
                 raise RuntimeError(f"can't find reperesentetion for {repr if type(repr) is str else repr.name}")
-        
+
         new_align = []
         for line in self.align:
             new_line = []
@@ -67,21 +69,21 @@ class ProteinAlignedGroup:
         result.vector = result._get_vector()
         return result
 
-    def align_with(self, other: 'ProteinAlignedGroup') -> 'ProteinAlignedGroup':
+    def align_with(self, other: 'ProteinAlignedGroup', device='auto') -> 'ProteinAlignedGroup':
         pg1 = self
         pg2 = other
-        
+
         if pg1.vector.shape[0] > pg2.vector.shape[0]:
             pg1, pg2 = pg2, pg1
 
-        dist_mat = 1 - calc_dist_mat(pg1.vector, pg2.vector)
+        dist_mat = 1 - calc_dist_mat(pg1.vector, pg2.vector, device=device)
         mapping = scipy.optimize.linear_sum_assignment(dist_mat.numpy())
 
         res = ProteinAlignedGroup()
         res.protos += pg1.protos
         res.protos += pg2.protos
         delta = len(pg1.protos)
-        res.align = [[] for i in range(len(pg2.vector))]        
+        res.align = [[] for i in range(len(pg2.vector))]
 
         for i, j in enumerate(mapping[1]):
             res.align[j] += pg1.align[i]
@@ -89,6 +91,6 @@ class ProteinAlignedGroup:
         for i, value in enumerate(pg2.align):
             for idx, val in value:
                 res.align[i].append((idx + delta, val))
-        
+
         res.vector = res._get_vector()
-        return res        
+        return res

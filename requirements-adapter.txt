@@ -1,0 +1,8 @@
+-r requirements-rpc.txt
+# Install model-specific dependencies as described in docs/DEPLOYMENT.md.
+torch>=2.0
+transformers
+fair-esm
+sentencepiece
+biopython
+mini3di

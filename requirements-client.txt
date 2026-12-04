@@ -1,0 +1,8 @@
+-r requirements-rpc.txt
+# Install CPU torch separately for the alignment algorithm, not for RPC.
+torch>=2.0
+scipy
+biopython
+matplotlib
+pandas
+tqdm

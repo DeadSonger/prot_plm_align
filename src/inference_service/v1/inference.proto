@@ -1,0 +1,36 @@
+syntax = "proto3";
+package plm.v1;
+
+message Empty {}
+message ResidueId { string chain = 1; sint32 number = 2; string insertion = 3; }
+message Protein { string id = 1; string sequence = 2; repeated ResidueId residues = 3; bytes pdb = 4; }
+message Descriptor {
+  string id = 1; string name = 2; string implementation = 3; string weights = 4;
+  repeated sint32 layers = 5; uint32 dimension = 6; repeated string required_inputs = 7;
+  uint32 max_length = 8; uint32 max_batch = 9; string preprocessing = 10;
+}
+message Registration { Descriptor descriptor = 1; string endpoint = 2; string instance = 3; reserved 4; reserved "token"; }
+message Lease { string id = 1; string instance = 2; }
+message Status { string status = 1; }
+message CatalogEntry { Descriptor descriptor = 1; bool available = 2; string endpoint = 3; string instance = 4; }
+message Catalog { repeated CatalogEntry adapters = 1; }
+message EncodeRequest { repeated Protein proteins = 1; }
+message EmbedRequest { repeated Protein proteins = 1; repeated string adapters = 2; }
+message Block { Descriptor descriptor = 1; uint32 start = 2; uint32 end = 3; }
+message Profile { double seconds = 1; uint64 gpu_peak_allocated = 2; uint64 gpu_peak_reserved = 3; uint64 peak_rss_kib = 4; bool cache_hit = 5; string adapter = 6; }
+message Embedding {
+  string id = 1; repeated ResidueId residues = 2; uint32 rows = 3; uint32 columns = 4;
+  bytes float32_data = 5; string error = 6; repeated Block blocks = 7;
+  repeated Profile profiles = 8;
+}
+service Coordinator {
+  rpc Health(Empty) returns (Status);
+  rpc ListAdapters(Empty) returns (Catalog);
+  rpc Register(Registration) returns (Status);
+  rpc Heartbeat(Lease) returns (Status);
+}
+service Adapter {
+  rpc Describe(Empty) returns (Descriptor);
+  rpc Health(Empty) returns (Status);
+  rpc Encode(EncodeRequest) returns (stream Embedding);
+}
