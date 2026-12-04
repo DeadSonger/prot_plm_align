@@ -13,3 +13,9 @@ results/
 .env.*
 *.pem
 *.key
+
+# Personal deployment settings and generated session files
+/local/
+/.ssh/
+*.local
+*.local.*
