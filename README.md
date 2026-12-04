@@ -22,3 +22,7 @@
 Код использует Python 3.10+, сервисы рассчитаны на Linux/WSL. Зависимости
 разделены на `requirements-coordinator.txt`, `requirements-adapter.txt` и
 `requirements-client.txt`. Веса и экспериментальные данные в репозиторий не входят.
+
+Исторические ноутбуки `notebooks/examples_outdated.ipynb` и
+`notebooks/testing_outdated.ipynb` сохранены для справки и могут использовать
+прежний API. Для текущей архитектуры используйте `catalog_direct_example.ipynb`.

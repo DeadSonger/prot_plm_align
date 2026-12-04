@@ -156,5 +156,5 @@ NORMALIZATION_RESULTS и SaProt POC не описывают автоматиче
 `notebooks/catalog_direct_example.ipynb` показывает текущий API на двух коротких
 последовательностях через отдельный адаптер ESM-2 8M. Запуск Jupyter описан
 в `docs/NOTEBOOK.md`; ядро Jupyter работает как CPU-клиент.
-Сохранять ноутбук без outputs и секретов. Пользовательский examples.ipynb не
+Сохранять ноутбук без outputs и секретов. Пользовательский examples_outdated.ipynb не
 перезаписывать. Учебный пример не является научной оценкой качества.
