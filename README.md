@@ -9,6 +9,7 @@
 Каталог не пересылает матрицы и не требует GPU.
 
 - [Развёртывание: локально, на удалённых машинах и в Slurm](docs/DEPLOYMENT.md)
+- [Запуск Jupyter и учебный ноутбук](docs/NOTEBOOK.md)
 - [Архитектура, RPC и Python API v1](docs/INFERENCE_V1.md)
 - [Структура проекта и правила работы](AGENTS.md)
 - [Protobuf-контракт](src/inference_service/v1/inference.proto)
